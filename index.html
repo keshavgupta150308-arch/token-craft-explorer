@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TokenScope AI — Next-Gen LLM Token, Sampling & Embedding Studio</title>
+  
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Plotly.js for 3D Vector Space -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#090a0f] text-zinc-100 min-h-screen">
+
+  <!-- Top Glass Header -->
+  <header class="sticky top-0 z-40 bg-[#090a0f]/80 backdrop-blur-md border-b border-white/10 px-4 lg:px-8 py-3.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <i data-lucide="cpu" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-indigo-200 to-indigo-400 bg-clip-text text-transparent">TokenScope AI</span>
+            <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">Studio v2.5</span>
+          </div>
+          <p class="text-xs text-zinc-400 hidden sm:block">Next-Gen Multi-Model Tokenizer, BPE Merge Trainer & 3D Latent Space</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button id="copy-ids-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition flex items-center gap-1.5" title="Copy Token IDs as array">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Copy IDs</span>
+        </button>
+        <button id="export-json-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition flex items-center gap-1.5" title="Export tokens as JSON">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">JSON</span>
+        </button>
+        <button id="export-python-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 transition flex items-center gap-1.5" title="Copy Python tiktoken script">
+          <i data-lucide="code" class="w-3.5 h-3.5"></i> Python
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 lg:px-8 py-6 space-y-6">
+
+    <!-- Global Prompt Input Box -->
+    <section class="glass-panel glass-panel-glow p-5 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="text-quote" class="w-4 h-4 text-indigo-400"></i>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300">Input Text Stream</h2>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-zinc-400">Model Engine:</span>
+          <select id="model-select" class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-200 focus:outline-none focus:border-indigo-500">
+            <option value="gpt4o">GPT-4o / GPT-4 (o200k / cl100k BPE)</option>
+            <option value="llama3">Llama 3.1 / DeepSeek-V3 (128k BPE)</option>
+            <option value="claude">Claude 3.5 Sonnet</option>
+            <option value="bert">BERT (WordPiece)</option>
+            <option value="byte">UTF-8 Raw Bytes & Hex</option>
+            <option value="char">Character & Codepoint Level</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Presets Strip -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+        <span class="text-zinc-500 shrink-0 font-medium">Quick Presets:</span>
+        <button class="preset-pill px-2.5 py-1 rounded-md border border-zinc-800 bg-zinc-900/80 text-zinc-300 shrink-0" data-preset="code">
+          💻 PyTorch Attention
+        </button>
+        <button class="preset-pill px-2.5 py-1 rounded-md border border-zinc-800 bg-zinc-900/80 text-zinc-300 shrink-0" data-preset="math">
+          📐 Quantum / Math
+        </button>
+        <button class="preset-pill px-2.5 py-1 rounded-md border border-zinc-800 bg-zinc-900/80 text-zinc-300 shrink-0" data-preset="multilingual">
+          🌍 Multi-Lingual
+        </button>
+        <button class="preset-pill px-2.5 py-1 rounded-md border border-zinc-800 bg-zinc-900/80 text-zinc-300 shrink-0" data-preset="emojis">
+          ✨ Multi-Byte Emojis
+        </button>
+        <button class="preset-pill px-2.5 py-1 rounded-md border border-zinc-800 bg-zinc-900/80 text-zinc-300 shrink-0" data-preset="glitch">
+          ⚠️ Glitch Tokens
+        </button>
+      </div>
+
+      <div class="relative">
+        <textarea id="prompt-input" rows="3" class="w-full bg-[#0d0f17] border border-zinc-800 rounded-xl p-4 text-sm font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-indigo-500/80 focus:ring-2 focus:ring-indigo-500/20 transition resize-y" placeholder="Type or paste any text to see real-time token decomposition, embeddings, and attention dynamics...">In artificial intelligence, neural networks transform subword tokens into high-dimensional embedding spaces via multi-head attention.</textarea>
+      </div>
+
+      <!-- Live Pipeline Metrics Ribbon -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2">
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-lg p-3">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Tokens</div>
+          <div id="stat-tokens" class="text-lg font-bold font-mono text-indigo-400 mt-0.5">0</div>
+        </div>
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-lg p-3">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Characters</div>
+          <div id="stat-chars" class="text-lg font-bold font-mono text-zinc-200 mt-0.5">0</div>
+        </div>
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-lg p-3">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">UTF-8 Bytes</div>
+          <div id="stat-bytes" class="text-lg font-bold font-mono text-emerald-400 mt-0.5">0</div>
+        </div>
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-lg p-3">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Compression</div>
+          <div id="stat-ratio" class="text-lg font-bold font-mono text-amber-400 mt-0.5">0 c/t</div>
+        </div>
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-lg p-3 col-span-2 sm:col-span-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Est. KV Cache</div>
+          <div id="stat-kv-cache" class="text-lg font-bold font-mono text-purple-400 mt-0.5">0 KB</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage Navigation Tabs -->
+    <nav class="flex border-b border-zinc-800 gap-1 overflow-x-auto text-xs font-semibold">
+      <button class="nav-tab-btn active px-4 py-3 border-b-2 border-indigo-500 text-indigo-400 flex items-center gap-2 shrink-0" data-tab="tab-tokenizer">
+        <i data-lucide="layers" class="w-4 h-4"></i> 1. Token Inspector
+      </button>
+      <button class="nav-tab-btn px-4 py-3 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 flex items-center gap-2 shrink-0" data-tab="tab-bpe">
+        <i data-lucide="git-merge" class="w-4 h-4"></i> 2. BPE Algorithm Lab
+      </button>
+      <button class="nav-tab-btn px-4 py-3 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 flex items-center gap-2 shrink-0" data-tab="tab-sampling">
+        <i data-lucide="dices" class="w-4 h-4"></i> 3. Sampling & Logits
+      </button>
+      <button class="nav-tab-btn px-4 py-3 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 flex items-center gap-2 shrink-0" data-tab="tab-attention">
+        <i data-lucide="network" class="w-4 h-4"></i> 4. Self-Attention Matrix
+      </button>
+      <button class="nav-tab-btn px-4 py-3 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 flex items-center gap-2 shrink-0" data-tab="tab-embeddings">
+        <i data-lucide="box" class="w-4 h-4"></i> 5. 3D Latent Space
+      </button>
+      <button class="nav-tab-btn px-4 py-3 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 flex items-center gap-2 shrink-0" data-tab="tab-glitches">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i> 6. Glitches & Traps
+      </button>
+      <button class="nav-tab-btn px-4 py-3 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 flex items-center gap-2 shrink-0" data-tab="tab-economics">
+        <i data-lucide="coins" class="w-4 h-4"></i> 7. Token Economics
+      </button>
+    </nav>
+
+    <!-- ================================================================= -->
+    <!-- TAB 1: TOKENIZER & TOKEN INSPECTOR -->
+    <!-- ================================================================= -->
+    <div id="tab-tokenizer" class="tab-pane space-y-4">
+      <div class="glass-panel p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Live Token Stream</span>
+            <span class="text-[11px] text-zinc-500">(Click any token to inspect byte structure and metadata)</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-zinc-500">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Distinct Token Boundary
+          </div>
+        </div>
+
+        <div id="token-grid" class="flex flex-wrap gap-2 min-h-[140px] p-4 rounded-xl bg-[#0b0d14] border border-zinc-800/80">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Token Inspector Drawer -->
+        <div id="token-inspector" class="hidden mt-4 p-4 rounded-xl bg-zinc-900/90 border border-indigo-500/30 animate-fade-in">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-indigo-400"></i>
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Token Deep Inspector</span>
+            </div>
+            <button onclick="document.getElementById('token-inspector').classList.add('hidden')" class="text-xs text-zinc-500 hover:text-zinc-300">Close &times;</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+            <div class="bg-black/40 p-2.5 rounded border border-zinc-800">
+              <div class="text-zinc-500 text-[10px] uppercase">Token Text</div>
+              <div id="insp-text" class="font-mono font-bold text-white text-sm mt-0.5 truncate">--</div>
+            </div>
+            <div class="bg-black/40 p-2.5 rounded border border-zinc-800">
+              <div class="text-zinc-500 text-[10px] uppercase">Integer ID</div>
+              <div id="insp-id" class="font-mono font-bold text-indigo-400 text-sm mt-0.5">--</div>
+            </div>
+            <div class="bg-black/40 p-2.5 rounded border border-zinc-800">
+              <div class="text-zinc-500 text-[10px] uppercase">Byte Size</div>
+              <div id="insp-bytes" class="font-mono font-bold text-emerald-400 text-sm mt-0.5">--</div>
+            </div>
+            <div class="bg-black/40 p-2.5 rounded border border-zinc-800 col-span-2 sm:col-span-1 lg:col-span-2">
+              <div class="text-zinc-500 text-[10px] uppercase">Hex Bytes (UTF-8)</div>
+              <div id="insp-hex" class="font-mono font-bold text-amber-300 text-xs mt-0.5 truncate">--</div>
+            </div>
+            <div class="bg-black/40 p-2.5 rounded border border-zinc-800">
+              <div class="text-zinc-500 text-[10px] uppercase">Subword Type</div>
+              <div id="insp-type" class="font-mono font-bold text-purple-400 text-xs mt-0.5 truncate">--</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 2: BPE ALGORITHM TRAINING LAB -->
+    <!-- ================================================================= -->
+    <div id="tab-bpe" class="tab-pane hidden space-y-4">
+      <div class="glass-panel p-5 space-y-4">
+        <div>
+          <h3 class="text-sm font-bold text-zinc-200">Byte-Pair Encoding (BPE) Interactive Training Engine</h3>
+          <p class="text-xs text-zinc-400 mt-1">
+            Observe the authentic BPE training loop: starting from individual characters, the algorithm iteratively counts adjacent symbol pairs and merges the highest-frequency pair into a new subword symbol.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="bpe-corpus-input" type="text" value="low lower newest widest lowest newer wide" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-mono text-zinc-200 focus:outline-none focus:border-indigo-500" placeholder="Enter training corpus...">
+          <button id="bpe-train-btn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0">
+            Retrain BPE
+          </button>
+        </div>
+
+        <!-- BPE Stepper Controls -->
+        <div class="flex items-center justify-between bg-zinc-900/80 p-3 rounded-xl border border-zinc-800">
+          <div class="flex items-center gap-2">
+            <button id="bpe-reset-btn" class="px-2.5 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300 font-medium">Reset</button>
+            <button id="bpe-step-back" class="px-2.5 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300 font-medium">&larr; Step Back</button>
+            <button id="bpe-step-fwd" class="px-2.5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-500 text-xs text-white font-medium">Step Forward &rarr;</button>
+            <button id="bpe-play-btn" class="px-3 py-1.5 rounded bg-purple-600 hover:bg-purple-500 text-xs text-white font-medium flex items-center gap-1.5">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> Auto Play
+            </button>
+          </div>
+          <span id="bpe-step-counter" class="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded border border-indigo-500/20">Step 0 / 20</span>
+        </div>
+
+        <!-- Words Representation & Pair Table -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Corpus Token Representation:</span>
+            <div id="bpe-words-display" class="space-y-2 max-h-64 overflow-y-auto p-3 rounded-lg bg-black/40 border border-zinc-800/80">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Candidate Adjacent Pairs (Ranked by Frequency):</span>
+            <div class="rounded-lg bg-black/40 border border-zinc-800/80 overflow-hidden">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-zinc-900/90 text-zinc-400 uppercase text-[10px]">
+                  <tr>
+                    <th class="py-2 px-3">Symbol Pair</th>
+                    <th class="py-2 px-3">Frequency</th>
+                    <th class="py-2 px-3">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="bpe-pairs-table" class="divide-y divide-zinc-800/60">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vocabulary Pool -->
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-zinc-400 block mb-2">Learned Vocabulary List:</span>
+          <div id="bpe-vocab-chips" class="flex flex-wrap gap-1.5 p-3 rounded-lg bg-black/30 border border-zinc-800/60">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 3: SAMPLING & LOGITS SIMULATOR -->
+    <!-- ================================================================= -->
+    <div id="tab-sampling" class="tab-pane hidden space-y-4">
+      <div class="glass-panel p-5 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-zinc-200">Next-Token Logit Distribution & Stochastic Sampling</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Explore how Temperature, Top-P (nucleus), and Top-K dynamically flatten or sharpen candidate token probability distributions.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="sample-once-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 shadow-md">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sample 1 Token
+            </button>
+            <button id="sample-five-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-1.5 shadow-md">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> Auto-Generate 5
+            </button>
+          </div>
+        </div>
+
+        <!-- Hyperparameter Sliders Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-zinc-900/60 border border-zinc-800">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-400 font-medium">Temperature (T)</span>
+              <span id="temp-val" class="font-mono font-bold text-indigo-400">0.70</span>
+            </div>
+            <input id="temp-slider" type="range" min="0.0" max="2.0" step="0.05" value="0.70" class="w-full">
+            <div class="flex justify-between text-[10px] text-zinc-500 mt-1">
+              <span>0 (Greedy)</span>
+              <span>1.0 (Standard)</span>
+              <span>2.0 (Creative)</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-400 font-medium">Top-P (Nucleus)</span>
+              <span id="top-p-val" class="font-mono font-bold text-emerald-400">0.90</span>
+            </div>
+            <input id="top-p-slider" type="range" min="0.1" max="1.0" step="0.05" value="0.90" class="w-full">
+            <div class="flex justify-between text-[10px] text-zinc-500 mt-1">
+              <span>0.1 (Strict)</span>
+              <span>0.9 (Default)</span>
+              <span>1.0 (Full)</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-400 font-medium">Top-K</span>
+              <span id="top-k-val" class="font-mono font-bold text-amber-400">20</span>
+            </div>
+            <input id="top-k-slider" type="range" min="1" max="50" step="1" value="20" class="w-full">
+            <div class="flex justify-between text-[10px] text-zinc-500 mt-1">
+              <span>1</span>
+              <span>25</span>
+              <span>50</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-400 font-medium">Repetition Penalty</span>
+              <span id="rep-penalty-val" class="font-mono font-bold text-purple-400">1.10</span>
+            </div>
+            <input id="rep-penalty-slider" type="range" min="1.0" max="2.0" step="0.05" value="1.10" class="w-full">
+            <div class="flex justify-between text-[10px] text-zinc-500 mt-1">
+              <span>1.0 (None)</span>
+              <span>1.5</span>
+              <span>2.0 (Heavy)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Distribution Header Info -->
+        <div class="flex items-center justify-between text-xs px-1">
+          <div class="flex items-center gap-3">
+            <span class="text-zinc-400">Entropy: <strong id="sampling-entropy" class="text-indigo-300 font-mono">0.00 bits</strong></span>
+            <span class="text-zinc-400">Top Candidate: <strong id="sampling-top-candidate" class="text-emerald-300 font-mono">--</strong></span>
+          </div>
+          <span class="text-zinc-500 text-[11px]">(Click any candidate to force-append to sequence)</span>
+        </div>
+
+        <!-- Candidate Horizontal Bars -->
+        <div id="sampling-bars" class="space-y-2 max-h-96 overflow-y-auto pr-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 4: SELF-ATTENTION MATRIX -->
+    <!-- ================================================================= -->
+    <div id="tab-attention" class="tab-pane hidden space-y-4">
+      <div class="glass-panel p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-zinc-200">Multi-Head Self-Attention Matrix Visualizer</h3>
+            <p id="attn-explanation" class="text-xs text-zinc-400 mt-0.5">Syntactic Head: High attention weights along immediate adjacent neighbor tokens.</p>
+          </div>
+
+          <!-- Attention Head Selector Buttons -->
+          <div class="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-lg border border-zinc-800 text-xs font-semibold">
+            <button class="attn-head-btn px-2.5 py-1 rounded bg-indigo-600 text-white" data-head="syntactic">Syntactic</button>
+            <button class="attn-head-btn px-2.5 py-1 rounded text-zinc-400 hover:text-zinc-200" data-head="positional">Positional</button>
+            <button class="attn-head-btn px-2.5 py-1 rounded text-zinc-400 hover:text-zinc-200" data-head="semantic">Semantic</button>
+            <button class="attn-head-btn px-2.5 py-1 rounded text-zinc-400 hover:text-zinc-200" data-head="causal">Causal Mask</button>
+          </div>
+        </div>
+
+        <!-- Interactive Token Selector Ribbon -->
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 block mb-1.5">Query Tokens (Click to inspect outgoing attention):</span>
+          <div id="attn-token-row" class="flex flex-wrap gap-1.5 pb-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Attention Detail Hover Banner -->
+        <div id="attn-detail-box" class="p-3 rounded-lg bg-zinc-900/90 border border-zinc-800 text-xs">
+          <span class="text-zinc-400 italic">Hover over any cell in the heatmap grid below to inspect exact attention weights.</span>
+        </div>
+
+        <!-- N x N Heatmap Grid Canvas -->
+        <div class="overflow-x-auto p-4 rounded-xl bg-black/50 border border-zinc-800/80 flex justify-center">
+          <div id="attn-matrix-grid" class="grid gap-1 min-w-[280px] max-w-[640px] w-full">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 5: 3D LATENT EMBEDDING SPACE & VECTOR MATH -->
+    <!-- ================================================================= -->
+    <div id="tab-embeddings" class="tab-pane hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- 3D Plotly Canvas Column -->
+        <div class="lg:col-span-2 glass-panel p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h3 class="text-sm font-bold text-zinc-200">3D PCA Latent Semantic Manifold</h3>
+              <p class="text-xs text-zinc-400">64-Dimensional feature embeddings projected down onto 3 principal components (PC1, PC2, PC3).</p>
+            </div>
+            <span id="pca-variance-box" class="text-[10px] font-mono text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">PC1: 42.8% | PC2: 26.4%</span>
+          </div>
+
+          <div id="plotly-3d-canvas" class="w-full h-[450px] rounded-xl bg-black/40 border border-zinc-800/80">
+            <!-- Plotly 3D Canvas mounts here -->
+          </div>
+
+          <div class="flex items-center gap-2 mt-3">
+            <input id="custom-embed-input" type="text" placeholder="Project new custom word (e.g. quantum, neural)..." class="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500">
+            <button id="custom-embed-btn" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold">
+              Project Word
+            </button>
+          </div>
+        </div>
+
+        <!-- Vector Arithmetic Lab Column -->
+        <div class="glass-panel p-4 space-y-4">
+          <div>
+            <h3 class="text-sm font-bold text-zinc-200">Vector Arithmetic Lab</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Solve geometric analogies in latent space: <strong>Vector A &minus; Vector B + Vector C = Target</strong></p>
+          </div>
+
+          <!-- Quick Analogy Presets -->
+          <div class="space-y-1 text-xs">
+            <span class="text-zinc-500 text-[10px] font-bold uppercase tracking-wider">Presets:</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button class="analogy-preset px-2 py-1 bg-zinc-800/90 hover:bg-zinc-700 rounded border border-zinc-700 text-zinc-300" data-a="king" data-b="man" data-c="woman">👑 King - Man + Woman</button>
+              <button class="analogy-preset px-2 py-1 bg-zinc-800/90 hover:bg-zinc-700 rounded border border-zinc-700 text-zinc-300" data-a="paris" data-b="france" data-c="japan">🗼 Paris - France + Japan</button>
+              <button class="analogy-preset px-2 py-1 bg-zinc-800/90 hover:bg-zinc-700 rounded border border-zinc-700 text-zinc-300" data-a="puppy" data-b="dog" data-c="cat">🐾 Puppy - Dog + Cat</button>
+            </div>
+          </div>
+
+          <!-- Formula Inputs -->
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-16 font-mono text-zinc-400">Word A:</span>
+              <input id="analogy-word-a" type="text" value="king" class="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1 text-zinc-200 font-mono">
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-16 font-mono text-zinc-400">&minus; Word B:</span>
+              <input id="analogy-word-b" type="text" value="man" class="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1 text-zinc-200 font-mono">
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-16 font-mono text-zinc-400">+ Word C:</span>
+              <input id="analogy-word-c" type="text" value="woman" class="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1 text-zinc-200 font-mono">
+            </div>
+            <button id="analogy-calc-btn" class="w-full mt-2 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 font-semibold text-white shadow-md">
+              Calculate Vector Target &rarr;
+            </button>
+          </div>
+
+          <!-- Results List -->
+          <div class="space-y-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400 block">Top Cosine Nearest Neighbors:</span>
+            <div id="analogy-results" class="space-y-2 max-h-52 overflow-y-auto pr-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 6: GLITCHES, ANOMALIES & TOKEN HEALING LAB -->
+    <!-- ================================================================= -->
+    <div id="tab-glitches" class="tab-pane hidden space-y-4">
+      <div class="glass-panel p-5 space-y-4">
+        <div>
+          <h3 class="text-sm font-bold text-zinc-200">LLM Tokenizer Glitches, Adversarial Anomalies & Token Healing</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">Explore real-world tokenizer phenomena that cause LLM hallucinations, prompt leakage, and syntax failures.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Card 1: SolidGoldMagikarp -->
+          <div class="glitch-preset-card p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer" data-payload="SolidGoldMagikarp StreamerBot petertodd">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-red-400 uppercase tracking-wide">Glitch Tokens</span>
+              <span class="text-[10px] bg-red-500/10 text-red-400 border border-red-500/20 px-1.5 py-0.5 rounded font-mono">ID: 193478</span>
+            </div>
+            <h4 class="text-sm font-semibold text-zinc-200">SolidGoldMagikarp Phenomenon</h4>
+            <p class="text-xs text-zinc-400 mt-1">Tokens created from raw web scrapes (e.g. Reddit users) that had zero or near-zero training loss exposure, causing LLMs to output bizarre loops or refuse responses.</p>
+            <span class="inline-block mt-3 text-xs text-indigo-400 font-medium">Click to test payload &rarr;</span>
+          </div>
+
+          <!-- Card 2: Token Healing -->
+          <div class="glitch-preset-card p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer" data-payload="The URL is http://example.com vs http">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-amber-400 uppercase tracking-wide">Prefix Bias</span>
+              <span class="text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-1.5 py-0.5 rounded font-mono">BPE Boundary</span>
+            </div>
+            <h4 class="text-sm font-semibold text-zinc-200">The Token Healing Trap</h4>
+            <p class="text-xs text-zinc-400 mt-1">When prompts end with a partial token like "http", standard generation fails because the tokenizer greedily completed "http" as a standalone token instead of waiting for "://".</p>
+            <span class="inline-block mt-3 text-xs text-indigo-400 font-medium">Click to test payload &rarr;</span>
+          </div>
+
+          <!-- Card 3: Multi-byte Emojis -->
+          <div class="glitch-preset-card p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer" data-payload="👨‍👩‍👧‍👦 👩🏽‍💻 🏴󠁧󠁢󠁳󠁣󠁴󠁿">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-purple-400 uppercase tracking-wide">Unicode Explosion</span>
+              <span class="text-[10px] bg-purple-500/10 text-purple-400 border border-purple-500/20 px-1.5 py-0.5 rounded font-mono">Multi-Byte</span>
+            </div>
+            <h4 class="text-sm font-semibold text-zinc-200">Emoji Byte Splitting</h4>
+            <p class="text-xs text-zinc-400 mt-1">Single complex emojis like family (👨‍👩‍👧‍👦) decompose into 4 individual person emojis joined by Zero-Width Joiners (ZWJ), consuming up to 7 tokens for a single visual glyph!</p>
+            <span class="inline-block mt-3 text-xs text-indigo-400 font-medium">Click to test payload &rarr;</span>
+          </div>
+
+          <!-- Card 4: Whitespace Sensitivity -->
+          <div class="glitch-preset-card p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer" data-payload="word vs  word vs   word">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-cyan-400 uppercase tracking-wide">Whitespace</span>
+              <span class="text-[10px] bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-1.5 py-0.5 rounded font-mono">Leading Space</span>
+            </div>
+            <h4 class="text-sm font-semibold text-zinc-200">Leading Space Divergence</h4>
+            <p class="text-xs text-zinc-400 mt-1">In BPE tokenizers, "word" (ID 14198) and " word" with a leading space (ID 2824) are completely different integer tokens with distinct embedding vectors!</p>
+            <span class="inline-block mt-3 text-xs text-indigo-400 font-medium">Click to test payload &rarr;</span>
+          </div>
+
+          <!-- Card 5: Non-English Multiplier -->
+          <div class="glitch-preset-card p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer" data-payload="Artificial intelligence vs 人工智能 vs कृत्रिम बुद्धिमत्ता">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-emerald-400 uppercase tracking-wide">Global Tax</span>
+              <span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-mono">3x - 5x Tokens</span>
+            </div>
+            <h4 class="text-sm font-semibold text-zinc-200">The Multi-Lingual Token Tax</h4>
+            <p class="text-xs text-zinc-400 mt-1">Due to English-dominated training corpora, non-Latin scripts (Devanagari, Arabic, CJK) fragment into single characters or byte-level pieces, increasing latency and cost by 300%–500%.</p>
+            <span class="inline-block mt-3 text-xs text-indigo-400 font-medium">Click to test payload &rarr;</span>
+          </div>
+
+          <!-- Card 6: Indentation & Code -->
+          <div class="glitch-preset-card p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 cursor-pointer" data-payload="    def foo():\n        return 42">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-blue-400 uppercase tracking-wide">Code Efficiency</span>
+              <span class="text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-1.5 py-0.5 rounded font-mono">Tabs vs Spaces</span>
+            </div>
+            <h4 class="text-sm font-semibold text-zinc-200">Indentation Token Collapse</h4>
+            <p class="text-xs text-zinc-400 mt-1">Modern tokenizers include dedicated tokens for sequences of 2, 3, 4, 8, and 16 spaces to compress Python and JSON code indentation efficiently.</p>
+            <span class="inline-block mt-3 text-xs text-indigo-400 font-medium">Click to test payload &rarr;</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 7: TOKEN ECONOMICS & CONTEXT WINDOW CALCULATOR -->
+    <!-- ================================================================= -->
+    <div id="tab-economics" class="tab-pane hidden space-y-4">
+      <div class="glass-panel p-5 space-y-5">
+        <div>
+          <h3 class="text-sm font-bold text-zinc-200">Real-Time Token Cost & Context Window Estimator</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">Live calculation of API inference costs across premier production models, factoring in Prompt Caching savings (50% - 90%).</p>
+        </div>
+
+        <!-- Context Window Gauge -->
+        <div class="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-zinc-400 font-medium">Context Window Utilization (128k Standard Reference):</span>
+            <span id="context-tokens-label" class="font-mono font-bold text-indigo-400">0 / 128,000 tokens</span>
+          </div>
+          <div class="w-full bg-zinc-800 rounded-full h-3 overflow-hidden">
+            <div id="context-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-300" style="width: 1%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] text-zinc-500">
+            <span>0</span>
+            <span>32k</span>
+            <span>64k</span>
+            <span>128k</span>
+            <span>200k (Claude 3.5)</span>
+            <span>2M (Gemini 1.5)</span>
+          </div>
+        </div>
+
+        <!-- Cost Comparison Table -->
+        <div class="overflow-x-auto rounded-xl border border-zinc-800">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-zinc-900/90 text-zinc-400 uppercase text-[10px]">
+              <tr>
+                <th class="py-3 px-3">Model</th>
+                <th class="py-3 px-3">Input Cost</th>
+                <th class="py-3 px-3">Cached Prompt Cost (⚡ Savings)</th>
+                <th class="py-3 px-3">Est. Output Cost (~0.75x)</th>
+                <th class="py-3 px-3">Max Context</th>
+              </tr>
+            </thead>
+            <tbody id="cost-table-body" class="divide-y divide-zinc-800/60 bg-[#0d0f17]">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-7xl mx-auto px-4 lg:px-8 py-8 border-t border-zinc-800/80 text-xs text-zinc-500 flex flex-col sm:flex-row items-center justify-between gap-4 mt-8">
+    <div class="flex items-center gap-2">
+      <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+      <span>TokenScope AI &mdash; Advanced Neural Token, Sampling & Embedding Explorer</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <span>Zero-Latency Client Engine</span>
+      <span>&bull;</span>
+      <span>BPE & WordPiece Algorithms</span>
+      <span>&bull;</span>
+      <a href="https://vercel.com" target="_blank" class="hover:text-indigo-400 transition">Hosted on Vercel</a>
+    </div>
+  </footer>
+
+  <!-- Core Scripts -->
+  <script src="tokenizer.js"></script>
+  <script src="bpe-trainer.js"></script>
+  <script src="sampling.js"></script>
+  <script src="attention.js"></script>
+  <script src="embeddings.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
